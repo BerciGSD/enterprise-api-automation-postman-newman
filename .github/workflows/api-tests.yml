@@ -1,0 +1,42 @@
+name: API QA Newman Automation
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  api-regression-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Newman & Reporters
+        run: npm install -g newman newman-reporter-htmlextra
+
+      - name: Run Master Suite
+        run: |
+          mkdir -p reports
+          newman run QA_Master_Suite.postman_collection.json \
+            -e QA_Staging.postman_environment.json \
+            --folder 01_Smoke_Tests \
+            --folder 02_Authentication \
+            --folder 03_User_Management \
+            --folder 04_E2E_Booking_Flow \
+            -r cli,htmlextra \
+            --reporter-htmlextra-export reports/test-report.html
+
+      - name: Archive HTML Test Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-report
+          path: reports/test-report.html

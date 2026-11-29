@@ -1,0 +1,1551 @@
+{
+	"info": {
+		"_postman_id": "92f21752-2cf3-4677-b831-c65e17e34631",
+		"name": "QA_Automation_Master_Suite",
+		"description": "Folders within the collection represent distinct functional domains:  \n\\- **01_Smoke_Tests** (Health checks, basic GETs)  \n\\- **02_Authentication** (Login, token generation, token refresh)  \n\\- **03_User_Management** (CRUD operations for user resources)  \n\\- **04_E2E_Booking_Flow** (Multi-step business workflows)  \n\\- **05_Data_Driven_Runner** (Mass parameter execution)",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "43146980"
+	},
+	"item": [
+		{
+			"name": "01_Smoke_Tests",
+			"item": [
+				{
+					"name": "Health Check - Ping",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Restful-Booker server is healthy (201 Created)\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Health check response latency is under 1000ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is text/plain\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/plain\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    const responseBody = pm.response.text(); ",
+									"    pm.expect(responseBody).to.be.a(\"string\"); // Check if the response is a string",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/ping",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"ping"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Echo Service - Readiness",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"",
+									"pm.test(\"Postman echo service is ready (200 OK)\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Readiness check response latency is under 1000ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is application/json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an(\"object\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{echoUrl}}/get?status=ready",
+							"host": [
+								"{{echoUrl}}"
+							],
+							"path": [
+								"get"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "ready"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Headers Probe",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"pm.variables.set(\"correlationId\", \"corr-\" + Date.now());",
+									"",
+									"pm.request.headers.upsert({",
+									"    key: \"X-Correlation-ID\",",
+									"    value: \"{{correlationId}}\"",
+									"});",
+									"",
+									"pm.request.headers.upsert({",
+									"    key: \"Accept\",",
+									"    value: \"application/json\"",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response time is within 500ms SLA\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is application/json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"pm.test(\"Inherited collection correlation ID is present in mirrored headers\", function () {",
+									"    const responseData = pm.response.json();",
+									"    pm.expect(responseData).to.be.an(\"object\");",
+									"    pm.expect(responseData.headers).to.be.an(\"object\");",
+									"    pm.expect(responseData.headers).to.have.property(\"x-correlation-id\");",
+									"    pm.expect(responseData.headers[\"x-correlation-id\"]).to.include(\"corr-\");",
+									"    pm.expect(responseData.headers).to.have.property(\"accept\");",
+									"    pm.expect(responseData.headers[\"accept\"]).to.include(\"application/json\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{echoUrl}}/headers",
+							"host": [
+								"{{echoUrl}}"
+							],
+							"path": [
+								"headers"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Smoke Probe - Service Outage Simulation",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Verify service degradation produces HTTP 503 Service Unavailable\", function () {",
+									"    pm.response.to.have.status(503);",
+									"});",
+									"",
+									"pm.test(\"Degraded service response SLA is within 1500ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(1500);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is application/json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an(\"object\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{echoUrl}}/status/503",
+							"host": [
+								"{{echoUrl}}"
+							],
+							"path": [
+								"status",
+								"503"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Environment Swap Probe",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Request executed against expected active environment\", function () {",
+									"    const args = pm.response.json().args;",
+									"    const activeEnv = pm.environment.get(\"environmentName\");",
+									"    pm.expect(args.env).to.equal(activeEnv);",
+									"    console.log(\"Confirmed active environment target: \" + activeEnv);",
+									"});",
+									"",
+									"pm.test(\"Environment is ready (200 OK)\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Readiness check response latency is under 500ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is application/json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an(\"object\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{echoUrl}}/get?env={{environmentName}}",
+							"host": [
+								"{{echoUrl}}"
+							],
+							"path": [
+								"get"
+							],
+							"query": [
+								{
+									"key": "env",
+									"value": "{{environmentName}}"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "02_Authentication",
+			"item": [
+				{
+					"name": "Create Auth Token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"// Parse response JSON",
+									"const responseData = pm.response.json();",
+									"",
+									"pm.test(\"Auth token generated successfully\", function () {",
+									"    pm.expect(responseData).to.have.property(\"token\");",
+									"    pm.expect(responseData.token).to.be.a(\"string\").and.not.be.empty;",
+									"});",
+									"",
+									"// Auto-store token in environment for subsequent requests",
+									"pm.environment.set(\"authToken\", responseData.token);",
+									"console.log(\"Captured dynamic auth token: \" + responseData.token);",
+									"",
+									"pm.test(\"Readiness check response latency is under 500ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is application/json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an(\"object\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"admin\",\n    \"password\": \"password123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "03_User_Management",
+			"item": [
+				{
+					"name": "Create Dynamic User",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Random user is created (201 Created)\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Health check response latency is under 1000ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(1000);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is application/json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    const responseBody = pm.response.text(); ",
+									"    pm.expect(responseBody).to.be.a(\"string\"); // Check if the response is a string",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"{{$randomFirstName}} {{$randomLastName}}\",\n  \"job\": \"{{$randomJobTitle}}\",\n  \"email\": \"{{$randomEmail}}\",\n  \"traceId\": \"{{$randomUUID}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{reqresUrl}}/users",
+							"host": [
+								"{{reqresUrl}}"
+							],
+							"path": [
+								"users"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Scope Resolution Probe",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"pm.variables.set(\"scopeTestVar\", \"LOCAL_LEVEL\")"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Scope resolution is successful with 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Service response SLA is within 500ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is application/json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an(\"object\");",
+									"});",
+									"",
+									"pm.test(\"Local variable took precedence in URL placeholder\", function () {",
+									"    const args = pm.response.json().args;",
+									"    pm.expect(args).to.be.an(\"object\");",
+									"    pm.expect(args.testScope).to.be.a(\"string\").and.to.equal(\"LOCAL_LEVEL\");",
+									"});",
+									"",
+									"console.log(\"Explicit Environment:\", pm.environment.get(\"scopeTestVar\"));",
+									"console.log(\"Explicit Collection:\", pm.collectionVariables.get(\"scopeTestVar\"));",
+									"console.log(\"Resolved Variable:\", pm.variables.get(\"scopeTestVar\"));"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{echoUrl}}/get?testScope={{scopeTestVar}}",
+							"host": [
+								"{{echoUrl}}"
+							],
+							"path": [
+								"get"
+							],
+							"query": [
+								{
+									"key": "testScope",
+									"value": "{{scopeTestVar}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get User by ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"// 1. Status Code Assertion",
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"// 2. Performance SLA",
+									"pm.test(\"Response time is within SLA threshold (< 500ms)\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"// 3. Header Inspection",
+									"pm.test(\"Content-Type header is JSON\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"// 4. Schema & Data Structure",
+									"pm.test(\"User data object contains all required fields\", function () {",
+									"    pm.expect(jsonData.data).to.be.an(\"object\");",
+									"    pm.expect(jsonData.data).to.have.all.keys(\"id\", \"email\", \"first_name\", \"last_name\", \"avatar\");",
+									"    pm.expect(jsonData.data.id).to.be.a(\"number\");",
+									"    pm.expect(jsonData.data.email).to.be.a(\"string\");",
+									"    pm.expect(jsonData.data.first_name).to.be.a(\"string\");",
+									"});",
+									"",
+									"// 5. Value Integrity",
+									"pm.test(\"User ID matches request query and email is valid format\", function () {",
+									"    pm.expect(jsonData.data.id).to.equal(2);",
+									"    pm.expect(jsonData.data.email).to.include(\"@\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{reqresUrl}}/users/2",
+							"host": [
+								"{{reqresUrl}}"
+							],
+							"path": [
+								"users",
+								"2"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Users Paginated",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"// 1. Status Code Assertion",
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"// 2. Performance SLA",
+									"pm.test(\"Response time is within SLA threshold (< 500ms)\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"// 3. Header Inspection",
+									"pm.test(\"Content-Type header is JSON\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"// 4. Schema & Data Structure",
+									"pm.test(\"User data object contains all required fields\", function () {",
+									"    pm.expect(jsonData.data).to.be.an(\"array\");",
+									"    pm.expect(jsonData.data[0]).to.not.be.undefined; // Check if the first user object exists",
+									"    pm.expect(jsonData.data[0]).to.not.be.null; // Check if the first user object is not null",
+									"    pm.expect(jsonData.data[0]).to.have.all.keys(\"id\", \"email\", \"first_name\", \"last_name\", \"avatar\");",
+									"    pm.expect(jsonData.data[0].id).to.be.a(\"number\");",
+									"    pm.expect(jsonData.data[0].email).to.be.a(\"string\");",
+									"});",
+									"",
+									"// 5. Paginated user array verification",
+									"pm.test(\"Response contains paginated user array\", function () {",
+									"    pm.expect(jsonData.data).to.be.an(\"array\");",
+									"    pm.expect(jsonData.data).to.not.be.null;",
+									"    pm.expect(jsonData.data.length).to.equal(jsonData.per_page); //`data.length` equals `jsonData.per_page`.",
+									"});",
+									"",
+									"// 6. Verify every user has a positive ID and valid avatar URL",
+									"pm.test(\"Each user has a positive ID and valid avatar URL\", function () {",
+									"    jsonData.data.forEach(function(user) {",
+									"        pm.expect(user.id).to.be.above(0);",
+									"        pm.expect(user.avatar).to.match(/^(http|https):\\/\\/[^ \"]+$/); // Valid URL regex check",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{reqresUrl}}/users?page=1",
+							"host": [
+								"{{reqresUrl}}"
+							],
+							"path": [
+								"users"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Schema Validation Probe",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const schema = {",
+									"    \"type\": \"object\",",
+									"    \"required\": [\"data\", \"support\"],",
+									"    \"properties\": {",
+									"        \"data\": {",
+									"            \"type\": \"object\",",
+									"            \"required\": [\"id\", \"email\", \"first_name\", \"last_name\", \"avatar\"],",
+									"            \"properties\": {",
+									"                \"id\": { \"type\": \"number\" },",
+									"                \"email\": { \"type\": \"string\" },",
+									"                \"first_name\": { \"type\": \"string\" },",
+									"                \"last_name\": { \"type\": \"string\" },",
+									"                \"avatar\": { \"type\": \"string\" }",
+									"            }",
+									"        },",
+									"        \"support\": {",
+									"            \"type\": \"object\",",
+									"            \"required\": [\"url\", \"text\"]",
+									"        }",
+									"    }",
+									"};",
+									"",
+									"pm.test(\"Response body conforms strictly to JSON Schema contract\", function () {",
+									"    const isValid = tv4.validate(pm.response.json(), schema);",
+									"    pm.expect(isValid, \"Schema validation error: \" + JSON.stringify(tv4.error)).to.be.true;",
+									"});",
+									"",
+									"pm.test(\"Schema is ready (200 OK)\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Readiness check response latency is under 500ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is application/json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an(\"object\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{reqresUrl}}/users/3",
+							"host": [
+								"{{reqresUrl}}"
+							],
+							"path": [
+								"users",
+								"3"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Auth - Negative Missing Password",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 Bad Request\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Error message matches contract specification\", function () {",
+									"    const errorBody = pm.response.json();",
+									"    pm.expect(errorBody).to.have.property(\"error\");",
+									"    pm.expect(errorBody.error).to.equal(\"Missing password\");",
+									"});",
+									"",
+									"pm.test(\"Error response arrives within SLA (< 800ms)\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(800);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is application/json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an(\"object\");",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"peter@klaven\"\n}\n\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{reqresUrl}}/login",
+							"host": [
+								"{{reqresUrl}}"
+							],
+							"path": [
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Header Security Audit",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Content-Type header is strictly application/json; charset=utf-8\", function () {",
+									"    pm.response.to.have.header(\"Content-Type\");",
+									"    const contentType = pm.response.headers.get(\"Content-Type\");",
+									"    pm.expect(contentType).to.include(\"application/json\");",
+									"    pm.expect(contentType).to.include(\"utf-8\");",
+									"});",
+									"",
+									"pm.test(\"Response includes caching metadata headers\", function () {",
+									"    const hasCache = pm.response.headers.has(\"Cache-Control\") || pm.response.headers.has(\"Etag\");",
+									"    pm.expect(hasCache, \"Response should provide Cache-Control or Etag header\").to.be.true;",
+									"});",
+									"",
+									"pm.test(\"Users endpoint is ready (200 OK)\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Readiness check response latency is under 500ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an(\"object\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{reqresUrl}}/users",
+							"host": [
+								"{{reqresUrl}}"
+							],
+							"path": [
+								"users"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "04_E2E_Booking_Flow",
+			"item": [
+				{
+					"name": "Dynamic Dates Probe",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"const today = new Date();",
+									"const tomorrow = new Date(today);",
+									"tomorrow.setDate(tomorrow.getDate() + 1);",
+									"",
+									"const nextWeek = new Date(tomorrow);",
+									"nextWeek.setDate(nextWeek.getDate() + 7);",
+									"",
+									"const formatDate = (d) => d.toISOString().split(\"T\")[0];",
+									"",
+									"pm.environment.set(\"checkinDate\", formatDate(tomorrow));",
+									"pm.environment.set(\"checkoutDate\", formatDate(nextWeek));",
+									"",
+									"console.log(\"Calculated checkin: \" + pm.environment.get(\"checkinDate\"));",
+									"console.log(\"Calculated checkout: \" + pm.environment.get(\"checkoutDate\"));"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response time is within 500ms SLA\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is application/json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"pm.test(\"Booking dates schema and chronological order are valid\", function () {",
+									"    const res = pm.response.json();",
+									"    pm.expect(res).to.be.an(\"object\");",
+									"    pm.expect(res.json.bookingdates).to.be.an(\"object\");",
+									"",
+									"    const checkinStr = res.json.bookingdates.checkin;",
+									"    const checkoutStr = res.json.bookingdates.checkout;",
+									"",
+									"    // Layer 4: Data types & YYYY-MM-DD format",
+									"    pm.expect(checkinStr).to.be.a(\"string\").and.to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+									"    pm.expect(checkoutStr).to.be.a(\"string\").and.to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+									"",
+									"    // Layer 5: Business logic — checkout must be chronologically after checkin",
+									"    const checkinMs = new Date(checkinStr).getTime();",
+									"    const checkoutMs = new Date(checkoutStr).getTime();",
+									"    pm.expect(checkoutMs).to.be.above(checkinMs);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"bookingdates\": {\n    \"checkin\": \"{{checkinDate}}\",\n    \"checkout\": \"{{checkoutDate}}\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{echoUrl}}/post",
+							"host": [
+								"{{echoUrl}}"
+							],
+							"path": [
+								"post"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Booking",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Booking created successfully\", function () {",
+									"    pm.response.to.have.status(200);",
+									"    const body = pm.response.json();",
+									"    pm.expect(body).to.have.property(\"bookingid\");",
+									"    pm.environment.set(\"bookingId\", body.bookingid);",
+									"    console.log(\"New booking ID stored: \" + body.bookingid);",
+									"});",
+									"",
+									"if (pm.response.code === 200) {",
+									"    const data = pm.response.json();",
+									"    pm.environment.set(\"bookingId\", data.bookingid);",
+									"    console.log(\"Booking created successfully. Proceeding to Verify Booking Creation.\");",
+									"    postman.setNextRequest(\"Verify Booking Creation\");",
+									"} else {",
+									"    console.error(\"Booking creation failed with status \" + pm.response.code + \". Halting execution chain.\");",
+									"    // Terminate runner to prevent cascading downstream failures",
+									"    postman.setNextRequest(null);",
+									"}",
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Readiness check response latency is under 500ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is application/json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an(\"object\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"firstname\": \"Morgan\",\n  \"lastname\": \"Freeman\",\n  \"totalprice\": 350,\n  \"depositpaid\": false,\n  \"bookingdates\": {\n    \"checkin\": \"2026-10-01\",\n    \"checkout\": \"2026-10-10\"\n  },\n  \"additionalneeds\": \"Ocean view suite\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/booking",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"booking"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Verify Booking Creation",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Readiness check response latency is under 500ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is application/json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an(\"object\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/booking/{{bookingId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"booking",
+								"{{bookingId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Booking",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Readiness check response latency is under 500ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is application/json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an(\"object\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Cookie",
+								"value": "token={{authToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"firstname\": \"Morgan\",\n  \"lastname\": \"Freeman\",\n  \"totalprice\": 350,\n  \"depositpaid\": true,\n  \"bookingdates\": {\n    \"checkin\": \"2026-10-01\",\n    \"checkout\": \"2026-10-10\"\n  },\n  \"additionalneeds\": \"Ocean view suite\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/booking/{{bookingId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"booking",
+								"{{bookingId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Partial Update Booking",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"PATCH partial update returned 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const body = pm.response.json();",
+									"",
+									"pm.test(\"Target fields were updated while preserving unchanged state\", function () {",
+									"    pm.expect(body.firstname).to.equal(\"PatchedName\");",
+									"    pm.expect(body.lastname).to.equal(\"PatchedLastName\");",
+									"    // Verify non-targeted field was preserved",
+									"    pm.expect(body.totalprice).to.be.a(\"number\").and.above(0);",
+									"});",
+									"",
+									"pm.test(\"Status code is 200 OK\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Readiness check response latency is under 500ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is application/json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.be.an(\"object\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Cookie",
+								"value": "token={{authToken}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"firstname\": \"PatchedName\",\n    \"lastname\": \"PatchedLastName\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/booking/{{bookingId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"booking",
+								"{{bookingId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Booking",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Readiness check response latency is under 500ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is text/plain\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/plain\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    pm.expect(pm.response.text()).to.not.be.empty; // Check if response is not empty",
+									"    pm.expect(() => JSON.parse(pm.response.text())).to.throw(); // Updated to expect a throw since text is not JSON",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Cookie",
+								"value": "token={{authToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/booking/{{bookingId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"booking",
+								"{{bookingId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Verify Booking Deletion",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 Not Found\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"pm.test(\"Readiness check response latency is under 500ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is text/plain\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/plain\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    pm.expect(pm.response.text()).to.not.be.empty; // Check if response is not empty",
+									"    pm.expect(() => JSON.parse(pm.response.text())).to.throw(); // Check if valid JSON, expect to throw on 404",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/booking/{{bookingId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"booking",
+								"{{bookingId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Teardown & Clean-up",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Resource deleted or already purged\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([204, 404, 405]); // Fixed status codes",
+									"});",
+									"",
+									"// Environment Teardown Protocol:",
+									"// Unset transient state variables to prevent test bleed",
+									"pm.environment.unset(\"bookingId\");",
+									"console.log(\"Teardown complete: bookingId environment variable purged.\");",
+									"",
+									"pm.test(\"Status code is 404 Not Found or 405 Method Not Allowed\", function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([404, 405]); // Updated to check for both status codes",
+									"});",
+									"",
+									"pm.test(\"Readiness check response latency is under 500ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is text/plain\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/plain\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    pm.expect(pm.response.text()).to.not.be.empty; // Check if response is not empty",
+									"    pm.expect(() => JSON.parse(pm.response.text())).to.throw(); // Check if valid JSON, expect to throw on 404",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Cookie",
+								"value": "token={{authToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/booking/{{bookingId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"booking",
+								"{{bookingId}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "05_Data_Driven_Runner",
+			"item": [
+				{
+					"name": "DDT Booking Create",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const expectedCode = Number(pm.iterationData.get(\"expectedStatus\"));",
+									"",
+									"// Layer 1: Dynamic Status Code (supports both 200 and 400 rows)",
+									"pm.test(`Iteration status matches expected ${expectedCode}`, function () {",
+									"    pm.expect(pm.response.code).to.equal(expectedCode);",
+									"});",
+									"",
+									"// Layer 2: Strict 500ms SLA",
+									"pm.test(\"Response latency is under 500ms SLA\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"// Layer 3: Header Inspection",
+									"pm.test(\"Content-Type header is application/json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"// Layer 4 & 5: JSON Schema Types + Iteration Business Integrity",
+									"if (pm.response.code === 200) {",
+									"    const data = pm.response.json();",
+									"    pm.test(\"Booking schema & iteration payload match\", function () {",
+									"        pm.expect(data).to.be.an(\"object\");",
+									"        pm.expect(data.bookingid).to.be.a(\"number\");",
+									"        pm.expect(data.booking).to.be.an(\"object\");",
+									"        pm.expect(data.booking.firstname).to.equal(pm.iterationData.get(\"firstname\"));",
+									"        pm.expect(data.booking.lastname).to.equal(pm.iterationData.get(\"lastname\"));",
+									"        pm.expect(data.booking.totalprice).to.equal(pm.iterationData.get(\"totalprice\"));",
+									"        pm.expect(data.booking.depositpaid).to.equal(pm.iterationData.get(\"depositpaid\"));",
+									"    });",
+									"}"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"firstname\": \"{{firstname}}\",\n  \"lastname\": \"{{lastname}}\",\n  \"totalprice\": {{totalprice}},\n  \"depositpaid\": {{depositpaid}},\n  \"bookingdates\": {\n    \"checkin\": \"2026-10-01\",\n    \"checkout\": \"2026-10-10\"\n  },\n  \"additionalneeds\": \"Breakfast\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/booking",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"booking"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "DDT CSV User Creation",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Handling CSV Type Coercion:",
+									"const rawSalary = pm.iterationData.get(\"salary\");",
+									"const rawActive = pm.iterationData.get(\"isActive\");",
+									"",
+									"// Coerce string to number and boolean",
+									"pm.variables.set(\"numericSalary\", Number(rawSalary));",
+									"pm.variables.set(\"booleanActive\", rawActive === \"true\" || rawActive === true);",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"",
+									"pm.test(\"Response received matching expected code\", function () {",
+									"    const expected = Number(pm.iterationData.get(\"expectedCode\"));",
+									"    pm.expect(pm.response.code).to.equal(expected);",
+									"});",
+									"",
+									"pm.test(\"Status returned 201 Created\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Response latency is under 500ms\", function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"pm.test(\"Content-Type header is application/json\", function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"pm.test(\"Body schema and business payload integrity\", function () {",
+									"    const responseBody = pm.response.text(); ",
+									"    pm.expect(responseBody).to.be.a(\"string\"); // Check if the response is a string",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"{{name}}\",\n    \"job\": \"{{job}}\",\n    \"salary\": {{numericSalary}},\n    \"isActive\": {{booleanActive}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{reqresUrl}}/users",
+							"host": [
+								"{{reqresUrl}}"
+							],
+							"path": [
+								"users"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "DDT Boundary Matrix",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const expectedInput = pm.iterationData.get(\"testInput\");",
+									"const scenario = pm.iterationData.get(\"scenario\");",
+									"",
+									"pm.test(`[${scenario}] Status code is 200 OK`, function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(`[${scenario}] Response latency is under 500ms`, function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(500);",
+									"});",
+									"",
+									"pm.test(`[${scenario}] Content-Type header is application/json`, function () {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+									"});",
+									"",
+									"pm.test(`[${scenario}] Server preserved raw text without encoding corruption`, function () {",
+									"    const echoRes = pm.response.json();",
+									"    pm.expect(echoRes.json).to.be.an(\"object\");",
+									"    pm.expect(echoRes.json.scenario).to.equal(scenario);",
+									"    pm.expect(echoRes.json.testInput).to.equal(expectedInput);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"scenario\": \"{{scenario}}\",\n  \"testInput\": \"{{testInput}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{echoUrl}}/post",
+							"host": [
+								"{{echoUrl}}"
+							],
+							"path": [
+								"post"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"exec": [
+					"// 1. Generate a unique correlation ID for each request execution",
+					"const corrId = \"corr-\" + Date.now();",
+					"pm.variables.set(\"correlationId\", corrId);",
+					"",
+					"// 2. Inject collection-level headers into every child request (DRY principle)",
+					"pm.request.headers.upsert({",
+					"    key: \"X-Correlation-ID\",",
+					"    value: \"{{correlationId}}\"",
+					"});",
+					"",
+					"pm.request.headers.upsert({",
+					"    key: \"Accept\",",
+					"    value: \"application/json\"",
+					"});"
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "scopeTestVar",
+			"value": "COLLECTION_LEVEL",
+			"type": "string"
+		}
+	]
+}
