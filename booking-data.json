@@ -1,0 +1,7 @@
+[
+  { "firstname": "John", "lastname": "Doe", "totalprice": 500, "depositpaid": true, "expectedStatus": 200 },
+  { "firstname": "High", "lastname": "Price", "totalprice": 10000, "depositpaid": false, "expectedStatus": 200 },
+  { "firstname": "Zero", "lastname": "Price", "totalprice": 0, "depositpaid": false, "expectedStatus": 200 },
+  { "firstname": "", "lastname": "MissingFirstname", "totalprice": 200, "depositpaid": false, "expectedStatus": 200 },
+  { "firstname": "Speci@l", "lastname": "Ch_r*c|3r$", "totalprice": 50, "depositpaid": false, "expectedStatus": 200 }
+]
