@@ -7,6 +7,11 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
 jobs:
   api-regression-tests:
     runs-on: ubuntu-latest
@@ -32,7 +37,8 @@ jobs:
             --folder 03_User_Management \
             --folder 04_E2E_Booking_Flow \
             -r cli,htmlextra \
-            --reporter-htmlextra-export reports/test-report.html
+            --reporter-htmlextra-export reports/index.html
+          cp reports/index.html reports/test-report.html
 
       - name: Archive HTML Test Report
         if: always()
@@ -40,3 +46,25 @@ jobs:
         with:
           name: api-test-report
           path: reports/test-report.html
+
+      - name: Setup Pages
+        if: always() && github.ref == 'refs/heads/main'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages Artifact
+        if: always() && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: reports
+
+  deploy:
+    needs: api-regression-tests
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
